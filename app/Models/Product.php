@@ -3,10 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
-    protected $appends = ['category_slugs'];
+    protected $appends = ['category_slugs', 'image_url'];
 
     protected $fillable = [
         // 'category_id',
@@ -39,6 +40,12 @@ class Product extends Model
 
     public function getCategorySlugsAttribute(){
         return $this->categories->pluck('slug')->values();
+    }
+
+    public function getImageUrlAttribute(){
+        return $this->image
+            ? Storage::disk('public')->url($this->image)
+            : null;
     }
 
     // protected function categorySlugs()
