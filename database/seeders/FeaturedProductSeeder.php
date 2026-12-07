@@ -14,11 +14,18 @@ class FeaturedProductSeeder extends Seeder
      */
     public function run(): void
     {
+        // $featuredProducts = [
+        //     'bunny' => 'cloudy-bunny',
+        //     'teddy' => 'mochi-bear',
+        //     'animal' => 'strawberry-milk-kitty',
+        //     'mini' => 'daisy-duck',
+        // ];
+
         $featuredProducts = [
-            'bunny' => 'cloudy-bunny',
-            'teddy' => 'mochi-bear',
-            'animal' => 'strawberry-milk-kitty',
-            'mini' => 'daisy-duck',
+            'rice-meals' => 'crispy-chicken-rice-meal',
+            'burgers-sandwiches' => 'ethans-signature-burger',
+            'pasta-noodles' => 'creamy-chicken-pasta',
+            'desserts-drinks' => 'strawberry-milkshake',
         ];
 
         foreach ($featuredProducts as $categorySlug => $productSlug) {
