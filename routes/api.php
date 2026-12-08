@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\UserController;
 use App\Models\Payroll\Employee;
+use App\Services\BroadcastEventService;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum'])->group(function(){
@@ -60,6 +61,14 @@ Route::post('/orders', [CheckoutController::class, 'store'])->middleware('thrott
 Route::get('/orders/track/{token}', [OrderTrackingController::class, 'show'])->middleware('throttle:30,1');
 
 Route::get('/test', function(){
+    return response()->json([
+        "message" => "success"
+    ], 200);
+});
+
+Route::get('/test-pusher', function(){
+    BroadcastEventService::signal('test');
+
     return response()->json([
         "message" => "success"
     ], 200);

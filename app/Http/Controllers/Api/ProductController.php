@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Services\BroadcastEventService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -78,6 +79,8 @@ class ProductController extends Controller
             throw $e;
         }
 
+        BroadcastEventService::signal('products');
+
         return response()->json([
             'message' => 'Product created successfully.',
             'product' => $product->load('categories:id,name,slug'),
@@ -131,6 +134,8 @@ class ProductController extends Controller
             Storage::disk('public')->delete($oldImage);
         }
 
+        BroadcastEventService::signal('products');
+
         return response()->json([
             'message' => 'Product updated successfully.',
             'product' => $product->fresh()->load('categories:id,name,slug'),
@@ -149,6 +154,8 @@ class ProductController extends Controller
         if ($imagePath) {
             Storage::disk('public')->delete($imagePath);
         }
+
+        BroadcastEventService::signal('products');
 
         return response()->json([
             'message' => 'Product deleted successfully.',

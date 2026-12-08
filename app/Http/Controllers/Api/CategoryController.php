@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\BroadcastEventService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,9 @@ class CategoryController extends Controller
                     $query->where('is_active', true);
                 },
             ])
+            ->whereHas('products', function ($query) {
+                $query->where('is_active', true)->where('featured_product_id', '!=', null);
+            })
             ->orderBy('name')
             ->get();
 
@@ -52,6 +56,8 @@ class CategoryController extends Controller
         ]);
 
         Category::create($validated);
+
+        BroadcastEventService::signal('categories');
 
         return response()->json([
             'message' => 'Category created successfully.',
@@ -86,6 +92,8 @@ class CategoryController extends Controller
 
         $category->update($validated);
 
+        BroadcastEventService::signal('categories');
+
         return response()->json([
             'message' => 'Category updated successfully.',
         ]);
@@ -94,6 +102,8 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         $category->delete();
+
+        BroadcastEventService::signal('categories');
 
         return response()->json([
             'message' => 'Category deleted successfully.',
