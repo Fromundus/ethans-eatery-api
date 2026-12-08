@@ -23,6 +23,22 @@ Route::middleware(['auth:sanctum'])->group(function(){
     Route::get('/users', [UserController::class, 'all']);
     
     Route::put('/change-password', [UserController::class, 'changePassword']);
+
+    Route::prefix('/admin')->group(function(){
+        //CATEGORIES
+        Route::prefix('/categories')->group(function(){
+            Route::get('/', [CategoryController::class, 'adminIndex']);
+            Route::post('/', [CategoryController::class, 'store']);
+            Route::put('/{category}', [CategoryController::class, 'update']);
+            Route::delete('/{category}', [CategoryController::class, 'destroy']);
+        });
+
+        Route::prefix('products')->group(function () {
+            Route::get('/', [ProductController::class, 'adminIndex']);
+        });
+    });
+
+
 });
     
 Route::post('/login', [AuthController::class, 'login']);

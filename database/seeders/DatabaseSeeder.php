@@ -24,7 +24,6 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Superadmin',
                 'password' => Hash::make('1234'),
-                'employeeid' => 1390,
                 'status' => 'active',
             ]
         );

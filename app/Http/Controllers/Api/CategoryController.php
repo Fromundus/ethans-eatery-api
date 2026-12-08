@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
@@ -24,5 +25,78 @@ class CategoryController extends Controller
             ->get();
 
         return response()->json($categories);
+    }
+
+    public function adminIndex(){
+        return response()->json(
+            Category::with('featuredProduct:id,name')
+                ->withCount('products')
+                ->latest()
+                ->get()
+        );
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'unique:categories,name'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:categories,slug'],
+            'description' => ['nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
+            'accent_class' => ['nullable', 'string', 'max:255'],
+            'featured_product_id' => [
+                'nullable',
+                'integer',
+                'exists:products,id',
+            ],
+        ]);
+
+        Category::create($validated);
+
+        return response()->json([
+            'message' => 'Category created successfully.',
+        ], 201);
+    }
+
+    public function update(Request $request, Category $category)
+    {
+        $validated = $request->validate([
+            'name' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('categories', 'name')->ignore($category->id),
+            ],
+            'slug' => [
+                'nullable',
+                'string',
+                'max:255',
+                Rule::unique('categories', 'slug')->ignore($category->id),
+            ],
+            'description' => ['nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
+            'accent_class' => ['nullable', 'string', 'max:255'],
+            'featured_product_id' => [
+                'nullable',
+                'integer',
+                'exists:products,id',
+            ],
+        ]);
+
+        $category->update($validated);
+
+        return response()->json([
+            'message' => 'Category updated successfully.',
+        ]);
+    }
+
+    public function destroy(Category $category)
+    {
+        $category->delete();
+
+        return response()->json([
+            'message' => 'Category deleted successfully.',
+        ]);
     }
 }

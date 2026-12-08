@@ -20,6 +20,20 @@ class ProductController extends Controller
         return response()->json($products);
     }
 
+    public function adminIndex(Request $request)
+    {
+        $products = Product::query()
+            ->when($request->category_id, function ($query, $categoryId) {
+                $query->whereHas('categories', function ($query) use ($categoryId) {
+                    $query->where('categories.id', $categoryId);
+                });
+            })
+            ->select('id', 'name')
+            ->get();
+
+        return response()->json($products);
+    }
+
     // public function show(string $slug)
     // {
     //     $product = Product::query()

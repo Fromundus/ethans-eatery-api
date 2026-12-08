@@ -23,10 +23,8 @@ class UserResource extends JsonResource
             // 'provider' => $this->provider,
             // 'provider_id' => $this->provider_id,
             'avatar' => $this->avatar,
-            'employeeid' => $this->employeeid,
-            "roles" => $this->getRoleNames(),
-            "permissions" => $this->getAllPermissions()->pluck('name'),
-            "employee" => $this->employee ?? null,
+            // "roles" => $this->getRoleNames(),
+            // "permissions" => $this->getAllPermissions()->pluck('name'),
             "status" => $this->status ?? "inactive",
         ];
     }

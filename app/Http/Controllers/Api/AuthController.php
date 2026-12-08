@@ -66,7 +66,6 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        // return response()->json($request->user()->load(['accounts']));
         return response()->json(new UserResource($request->user()));
     }
 
