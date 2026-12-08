@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Throwable;
 
 class ProductController extends Controller
 {
@@ -23,27 +27,131 @@ class ProductController extends Controller
     public function adminIndex(Request $request)
     {
         $products = Product::query()
-            ->when($request->category_id, function ($query, $categoryId) {
-                $query->whereHas('categories', function ($query) use ($categoryId) {
-                    $query->where('categories.id', $categoryId);
+            ->with('categories:id,name,slug')
+            ->when($request->filled('category_id'), function ($query) use ($request) {
+                $query->whereHas('categories', function ($query) use ($request) {
+                    $query->where('categories.id', $request->category_id);
                 });
             })
-            ->select('id', 'name')
+            ->latest()
             ->get();
 
         return response()->json($products);
     }
 
-    // public function show(string $slug)
-    // {
-    //     $product = Product::query()
-    //         ->where('slug', $slug)
-    //         ->where('is_active', true)
-    //         ->with('category:id,name,slug')
-    //         ->firstOrFail();
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['required', 'string', 'max:255', 'unique:products,slug'],
+            'description' => ['nullable', 'string'],
+            'price_centavos' => ['required', 'integer', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'badge' => ['nullable', 'string', 'max:255'],
+            'is_new' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'category_ids' => ['required', 'array', 'min:1'],
+            'category_ids.*' => ['required', 'integer', 'distinct', 'exists:categories,id'],
+        ]);
 
-    //     return response()->json([
-    //         'data' => $product,
-    //     ]);
-    // }
+        $imagePath = $request->file('image')?->store('products', 'public');
+
+        try {
+            $product = DB::transaction(function () use ($validated, $imagePath) {
+                unset($validated['image'], $validated['category_ids']);
+
+                $product = Product::create([
+                    ...$validated,
+                    'image' => $imagePath,
+                ]);
+
+                $product->categories()->sync(request('category_ids'));
+
+                return $product;
+            });
+        } catch (Throwable $e) {
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $e;
+        }
+
+        return response()->json([
+            'message' => 'Product created successfully.',
+            'product' => $product->load('categories:id,name,slug'),
+        ], 201);
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('products', 'slug')->ignore($product->id),
+            ],
+            'description' => ['nullable', 'string'],
+            'price_centavos' => ['required', 'integer', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'badge' => ['nullable', 'string', 'max:255'],
+            'is_new' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'category_ids' => ['required', 'array', 'min:1'],
+            'category_ids.*' => ['required', 'integer', 'distinct', 'exists:categories,id'],
+        ]);
+
+        $oldImage = $product->image;
+        $newImagePath = $request->file('image')?->store('products', 'public');
+
+        try {
+            DB::transaction(function () use ($product, $validated, $newImagePath) {
+                unset($validated['image'], $validated['category_ids']);
+
+                if ($newImagePath) {
+                    $validated['image'] = $newImagePath;
+                }
+
+                $product->update($validated);
+                $product->categories()->sync(request('category_ids'));
+            });
+        } catch (Throwable $e) {
+            if ($newImagePath) {
+                Storage::disk('public')->delete($newImagePath);
+            }
+
+            throw $e;
+        }
+
+        if ($newImagePath && $oldImage) {
+            Storage::disk('public')->delete($oldImage);
+        }
+
+        return response()->json([
+            'message' => 'Product updated successfully.',
+            'product' => $product->fresh()->load('categories:id,name,slug'),
+        ]);
+    }
+
+    public function destroy(Product $product)
+    {
+        $imagePath = $product->image;
+
+        DB::transaction(function () use ($product) {
+            $product->categories()->detach();
+            $product->delete();
+        });
+
+        if ($imagePath) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        return response()->json([
+            'message' => 'Product deleted successfully.',
+        ]);
+    }
 }
