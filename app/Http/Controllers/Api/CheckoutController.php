@@ -4,22 +4,25 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckoutRequest;
-use App\Services\CheckoutService;
+use App\Services\BroadcastEventService;
+use App\Services\OrderService;
 use Illuminate\Http\Request;
 
 class CheckoutController extends Controller
 {
     public function store(
         CheckoutRequest $request,
-        CheckoutService $checkoutService
+        OrderService $orderService
     ){
-        $result = $checkoutService->createOrder(
+        $result = $orderService->createOrder(
             $request->validated()
         );
 
         $order = $result['order'];
 
         $trackingToken = $result['tracking_token'];
+
+        BroadcastEventService::signal('orders');
 
         return response()->json([
             'message' => 'Order placed successfully.',
@@ -43,8 +46,37 @@ class CheckoutController extends Controller
                 'items' => $order->items,
 
                 // Return the token only during order creation.
-                'tracking_token' => $trackingToken,
+                // 'tracking_token' => $trackingToken,
             ],
         ], 201);
+    }
+
+    public function cancel(
+        Request $request,
+        string $orderNumber,
+        OrderService $orderService
+    ) {
+        $validated = $request->validate([
+            'reason' => [
+                'required',
+                'string',
+                'max:128',
+            ],
+        ]);
+
+        $order = $orderService->cancelOrder(
+            $orderNumber,
+            $validated['reason']
+        );
+
+        BroadcastEventService::signal('orders');
+
+        return response()->json([
+            'message' => 'Order cancelled successfully.',
+            'data' => [
+                'order_number' => $order->order_number,
+                'status' => $order->status,
+            ],
+        ]);
     }
 }

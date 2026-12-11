@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DebtController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceHistoryController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderTrackingController;
 use App\Http\Controllers\Api\Payroll\EmployeeController;
 use App\Http\Controllers\Api\ProductController;
@@ -57,8 +58,13 @@ Route::prefix('products')->group(function () {
     Route::get('/{slug}', [ProductController::class, 'show']);
 });
 
-Route::post('/orders', [CheckoutController::class, 'store'])->middleware('throttle:10,1');
-Route::get('/orders/track/{token}', [OrderTrackingController::class, 'show'])->middleware('throttle:30,1');
+Route::prefix('/orders')->group(function(){
+    Route::post('/', [CheckoutController::class, 'store'])->middleware('throttle:10,1');
+    Route::put('/cancel/{orderNumber}', [CheckoutController::class, 'cancel'])->middleware('throttle:10,1');
+    Route::get('/track/{orderNumber}', [OrderTrackingController::class, 'show'])->middleware('throttle:30,1');
+    Route::post('/history', [OrderController::class, 'history']);
+});
+
 
 Route::get('/test', function(){
     return response()->json([

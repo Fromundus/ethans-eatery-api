@@ -27,6 +27,10 @@ class Order extends Model
         'courier',
         'tracking_number',
         'notes',
+
+        'remarks',
+        'cancelled_at',
+        'cancelled_by',
     ];
 
     protected function casts(): array

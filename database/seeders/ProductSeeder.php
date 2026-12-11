@@ -190,7 +190,7 @@ class ProductSeeder extends Seeder
                     'is_active' => true,
 
                     // Set initial inventory
-                    'stock' => 1,
+                    'stock' => 10,
                 ]
             );
 

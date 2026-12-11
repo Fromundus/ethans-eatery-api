@@ -47,6 +47,11 @@ return new class extends Migration
 
             $table->text('notes')->nullable();
 
+            $table->text('remarks')->nullable();
+
+            $table->timestamp('cancelled_at')->nullable();
+            $table->timestamp('cancelled_by')->nullable();
+
             $table->timestamps();
 
             $table->index(['status', 'created_at']);
